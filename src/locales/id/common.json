@@ -141,7 +141,10 @@
         "rainbow": "Pelangi",
         "halftone": "Gradasi",
         "terrain": "Jenis medan",
-        "painterly": "Gaya lukis"
+        "painterly": "Gaya lukis",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

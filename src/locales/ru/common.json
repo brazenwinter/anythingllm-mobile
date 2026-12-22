@@ -141,7 +141,10 @@
         "rainbow": "Радуга",
         "halftone": "Полутоно",
         "terrain": "Рельеф",
-        "painterly": "В стиле живописи"
+        "painterly": "В стиле живописи",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

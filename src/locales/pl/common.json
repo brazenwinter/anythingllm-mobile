@@ -141,7 +141,10 @@
         "rainbow": "Duża tęcza",
         "halftone": "Skala szarości",
         "terrain": "Terren",
-        "painterly": "Malarski"
+        "painterly": "Malarski",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

@@ -141,7 +141,10 @@
         "rainbow": "Arc-en-ciel",
         "halftone": "Nuance",
         "terrain": "Terrain",
-        "painterly": "Style pictural"
+        "painterly": "Style pictural",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

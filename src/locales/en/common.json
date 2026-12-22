@@ -141,7 +141,10 @@
         "rainbow": "Rainbow",
         "halftone": "Halftone",
         "terrain": "Terrain",
-        "painterly": "Painterly"
+        "painterly": "Painterly",
+        "aurora": "Aurora",
+        "caustics": "Caustics",
+        "ink": "Ink"
       }
     },
     "about": {

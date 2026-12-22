@@ -141,7 +141,10 @@
         "rainbow": "Regenbogen",
         "halftone": "Halbtöne",
         "terrain": "Gelände",
-        "painterly": "Malerei-ähnlich"
+        "painterly": "Malerei-ähnlich",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

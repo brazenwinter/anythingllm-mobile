@@ -141,7 +141,10 @@
         "rainbow": "Arkafta",
         "halftone": "Kesikli",
         "terrain": "Arazi",
-        "painterly": "Resimsel"
+        "painterly": "Resimsel",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

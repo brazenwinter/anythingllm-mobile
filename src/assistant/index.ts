@@ -62,7 +62,7 @@ export type GlowState = 'idle' | 'listening' | 'thinking' | 'hidden';
  * sync with AssistantThemes.kt). The choice is stored natively so the overlay opens with it straight
  * away; an unknown value anywhere falls back to the default.
  */
-export const ASSISTANT_THEMES = ['rainbow', 'halftone', 'terrain', 'painterly'] as const;
+export const ASSISTANT_THEMES = ['rainbow', 'halftone', 'terrain', 'painterly', 'aurora', 'caustics', 'ink'] as const;
 export type AssistantThemeId = (typeof ASSISTANT_THEMES)[number];
 export const DEFAULT_ASSISTANT_THEME: AssistantThemeId = 'rainbow';
 

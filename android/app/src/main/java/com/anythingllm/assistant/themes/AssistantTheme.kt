@@ -57,10 +57,13 @@ object AssistantThemes {
     const val HALFTONE = "halftone"
     const val TERRAIN = "terrain"
     const val PAINTERLY = "painterly"
+    const val AURORA = "aurora"
+    const val CAUSTICS = "caustics"
+    const val INK = "ink"
     const val DEFAULT = RAINBOW
-    val IDS = listOf(RAINBOW, HALFTONE, TERRAIN, PAINTERLY)
+    val IDS = listOf(RAINBOW, HALFTONE, TERRAIN, PAINTERLY, AURORA, CAUSTICS, INK)
     /** Drawn with AGSL shaders (ShaderTheme), which need Android 13. */
-    private val SHADER_THEMES = setOf(HALFTONE, TERRAIN, PAINTERLY)
+    private val SHADER_THEMES = setOf(HALFTONE, TERRAIN, PAINTERLY, AURORA, CAUSTICS, INK)
 
     private const val TAG = "AssistantThemes"
     private const val PREFS = "assistant"
@@ -84,6 +87,9 @@ object AssistantThemes {
                     HALFTONE -> return HalftoneTheme()
                     TERRAIN -> return TerrainTheme()
                     PAINTERLY -> return PainterlyTheme()
+                    AURORA -> return AuroraTheme()
+                    CAUSTICS -> return CausticsTheme()
+                    INK -> return InkTheme()
                 }
             }
             RainbowTheme()

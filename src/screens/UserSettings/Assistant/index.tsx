@@ -34,6 +34,9 @@ const THEME_OPTIONS: Record<AssistantThemeId, { label: string; swatch: string[] 
   halftone: { label: tKey('settings.assistant.themes.halftone'), swatch: ['#2C2C2E', '#636366', '#AEAEB2', '#E5E5EA'] },
   terrain: { label: tKey('settings.assistant.themes.terrain'), swatch: ['#1C1C1E', '#48484A', '#8E8E93', '#FFFFFF'] },
   painterly: { label: tKey('settings.assistant.themes.painterly'), swatch: ['#5B7A8C', '#2F6BC6', '#B8C7D1', '#EEF2F5'] },
+  aurora: { label: tKey('settings.assistant.themes.aurora'), swatch: ['#0A8F7A', '#2DB7A8', '#6E45C4', '#B8F2E6'] },
+  caustics: { label: tKey('settings.assistant.themes.caustics'), swatch: ['#0A1F5C', '#1E6FA8', '#FFCC5C', '#FFF4D2'] },
+  ink: { label: tKey('settings.assistant.themes.ink'), swatch: ['#0A0A26', '#2A2366', '#7A76D6', '#A6A2E8'] },
 };
 
 interface AssistantSettingsProps {

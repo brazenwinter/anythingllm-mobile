@@ -141,7 +141,10 @@
         "rainbow": "虹",
         "halftone": "半トーン",
         "terrain": "地形",
-        "painterly": "絵画風"
+        "painterly": "絵画風",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

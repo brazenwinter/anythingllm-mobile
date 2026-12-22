@@ -141,7 +141,10 @@
         "rainbow": "무지개",
         "halftone": "반투톤",
         "terrain": "지형",
-        "painterly": "회화 스타일"
+        "painterly": "회화 스타일",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

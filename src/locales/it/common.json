@@ -141,7 +141,10 @@
         "rainbow": "Arcobaleno",
         "halftone": "Tonalità",
         "terrain": "Terreno",
-        "painterly": "Stile pittorico"
+        "painterly": "Stile pittorico",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

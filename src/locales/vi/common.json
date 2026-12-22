@@ -141,7 +141,10 @@
         "rainbow": "Màu cầu vồng",
         "halftone": "In쇄 nửa màu",
         "terrain": "Địa hình",
-        "painterly": "Phong cách hội họa"
+        "painterly": "Phong cách hội họa",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

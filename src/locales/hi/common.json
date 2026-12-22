@@ -141,7 +141,10 @@
         "rainbow": "इंद्रधनुष",
         "halftone": "हाल्फ्टोन",
         "terrain": "भूभाग",
-        "painterly": "चित्रमय"
+        "painterly": "चित्रमय",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {

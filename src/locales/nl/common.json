@@ -141,7 +141,10 @@
         "rainbow": "Regenboog",
         "halftone": "Halfton",
         "terrain": "Omgeving",
-        "painterly": "Schilderachtig"
+        "painterly": "Schilderachtig",
+        "aurora": null,
+        "caustics": null,
+        "ink": null
       }
     },
     "about": {
