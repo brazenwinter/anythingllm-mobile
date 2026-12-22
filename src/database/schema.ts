@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export default appSchema({
-  version: 8,
+  version: 9,
   tables: [
     tableSchema({
       name: 'workspaces',
@@ -57,6 +57,10 @@ export default appSchema({
         { name: 'content', type: 'string' },
         // JSON float array from the on-device embedder, filled lazily - null until embedded
         { name: 'embedding', type: 'string', isOptional: true },
+        // 'user' (typed by the user) or 'auto' (extracted from chats in the background, see utils/Memories/auto)
+        { name: 'source', type: 'string', isOptional: true },
+        // Last time the memory was injected into a prompt - used to prune the oldest unused auto memories
+        { name: 'last_used_at', type: 'number', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

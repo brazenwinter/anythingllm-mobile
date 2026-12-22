@@ -30,13 +30,14 @@ const SCOPE_COPY: Record<MemoryScope, { tab: string; hint: string; placeholder: 
 
 /**
  * "Manage Memories" page of the thread menu. A master switch, a scope picker (global vs the
- * current workspace), an input to add or edit a memory and the list of what is saved. Every
- * memory is typed by the user - nothing is inferred from the chat.
+ * current workspace), an input to add or edit a memory and the list of what is saved. Memories
+ * are typed by the user, or extracted from chats in the background when "build memories
+ * automatically" is on (those are global and marked "Auto").
  */
 export default function MemoriesPage({ workspace, onBack }: { workspace: WorkspaceType; onBack: () => void }) {
   const { t } = useTranslation();
   const isRemote = !!workspace.isRemote;
-  const { enabled, loading, global, workspaceMemories, setEnabled, add, update, remove } = useMemoriesForPage(workspace.slug);
+  const { enabled, autoEnabled, loading, global, workspaceMemories, setEnabled, setAutoEnabled, add, update, remove } = useMemoriesForPage(workspace.slug);
   const [scope, setScope] = useState<MemoryScope>('global');
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<MemoryType | null>(null);
@@ -114,6 +115,18 @@ export default function MemoriesPage({ workspace, onBack }: { workspace: Workspa
         </View>
         {loading ? <ActivityIndicator color={palette.icon} /> : <ToggleSwitch isOn={enabled} onToggle={() => setEnabled(!enabled)} />}
       </View>
+
+      {!loading && (
+        <View className="flex flex-row items-center justify-between" style={{ marginTop: 14, marginBottom: 6 }}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text className="text-white light:text-[#0E0F0F] text-[15px] font-semibold">{t('top_bar.memories.auto_enable')}</Text>
+            <Text style={{ color: mutedText }} className="text-sm">
+              {t('top_bar.memories.auto_enable_description')}
+            </Text>
+          </View>
+          <ToggleSwitch isOn={autoEnabled} onToggle={() => setAutoEnabled(!autoEnabled)} />
+        </View>
+      )}
 
       {enabled && (
         <View style={{ marginTop: 18, gap: 14 }}>
@@ -214,12 +227,17 @@ function ScopeTabs({ scope, onChange, hideWorkspace }: { scope: MemoryScope; onC
 function MemoryRow({ memory, active, onEdit, onDelete }: { memory: MemoryType; active: boolean; onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation();
   const isLight = useIsLightMode();
-  const { mutedText, danger } = useSheetColors();
+  const { rowIconBackground, mutedText, danger } = useSheetColors();
   return (
     <View
       className="flex flex-row items-center"
       style={{ gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: isLight ? '#D3D4D4' : '#2A2A2E', opacity: active ? 0.6 : 1 }}>
       <Text className="text-white light:text-[#0E0F0F] text-[15px]" style={{ flex: 1 }}>{memory.content}</Text>
+      {memory.source === 'auto' && (
+        <View style={{ backgroundColor: rowIconBackground, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+          <Text style={{ color: mutedText }} className="text-xs">{t('top_bar.memories.auto_badge')}</Text>
+        </View>
+      )}
       <TouchableOpacity onPress={onEdit} hitSlop={8} accessibilityLabel={t('top_bar.memories.edit_memory')}>
         <PencilSimple size={20} color={mutedText} />
       </TouchableOpacity>

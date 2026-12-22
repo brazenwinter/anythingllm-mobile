@@ -25,6 +25,7 @@ import WorkspaceChatSummary, { type ChatSummaryType } from "@/database/models/Wo
 import ActiveCompactions from "@/utils/chat/compaction/registry";
 import { compactThread, isCompactCommand, isCompactionMarker, pendingCompactionMarker, withSummaryMarkers, type ChatListItem, type CompactionOutcome } from "@/utils/chat/compaction";
 import { showToast } from "@/utils/Notification";
+import MemoryManager from "@/utils/Memories";
 
 type LowMemoryWarning = { status: LowMemoryStatus; resolve: (proceed: boolean) => void };
 
@@ -362,7 +363,7 @@ function useChatHandler({ workspace, thread, llmProvider, ephemeral = false }: I
         });
     }, [workspace, thread]);
 
-    const concludeChat = useCallback(async (turn: AssistantTurn, publish: (chat: DynamicChatMessage) => void) => {
+    const concludeChat = useCallback(async (turn: AssistantTurn, publish: (chat: DynamicChatMessage) => void, historyBefore: DynamicChatMessage[] = []) => {
         const chatToSave = turn.finalize();
         publish(chatToSave);
 
@@ -380,10 +381,17 @@ function useChatHandler({ workspace, thread, llmProvider, ephemeral = false }: I
         }
 
         notifyIfLocked(chatToSave);
+        let saved = false;
         await WorkspaceChat.create(chatToSave)
-            .then(() => debug('Chat saved to database', chatToSave.uuid))
+            .then(() => { saved = true; debug('Chat saved to database', chatToSave.uuid); })
             .catch(err => debug('Error saving chat to database', err))
             .finally(logCompleted);
+        // A reply that reached the user may hold durable facts about them - read it in the background
+        // (see utils/Memories/auto). Only saved, non-error replies, and only when the feature is on.
+        if (saved && !chatToSave.response?.error) {
+            MemoryManager.rememberExchange({ provider: llmProvider, history: [...historyBefore, chatToSave] })
+                .catch(err => debug('Error extracting memories from chat', err));
+        }
         // The user left the thread, or left the app with it open, while it replied - flag it so the
         // drawer shows the reply is waiting. Coming back to the open thread clears it again.
         if (!ActiveChatTurns.isViewed(thread.slug) || AppState.currentState !== 'active') await WorkspaceThread.markUnread(thread.slug);
@@ -500,9 +508,12 @@ function useChatHandler({ workspace, thread, llmProvider, ephemeral = false }: I
             if (awaitingApproval) PushNotifications.notifyChatNeedsApproval({ workspaceName: workspace?.name, route: { wsSlug: workspace.slug, threadSlug: thread.slug } });
         };
 
+        // The history this exchange is built on (plus the new user message), for automatic memory extraction
+        let messageHistory: DynamicChatMessage[] = [];
         try {
             keepAwake(true);
             debug('Creating new chat', turn.uuid);
+            messageHistory = Array.from(chatsMapRef.current.values()).concat([newChat]);
             if (ephemeral) upsertChat(turn.snapshot());
             else ActiveChatTurns.begin({
                 uuid: turn.uuid,
@@ -517,7 +528,6 @@ function useChatHandler({ workspace, thread, llmProvider, ephemeral = false }: I
             // First message in an unnamed thread names the thread after the prompt (non-blocking).
             if (!ephemeral) WorkspaceThread.autoRename({ thread, prompt }).catch(err => debug('Error auto-renaming thread', err));
 
-            const messageHistory = Array.from(chatsMapRef.current.values()).concat([newChat]);
             const handleStreamEvent = (event: IStreamEvent, data: IStreamResponse) => {
                 const { changed, immediate } = turn.applyEvent(event, data);
                 if (changed) scheduleFlush(immediate);
@@ -584,7 +594,7 @@ function useChatHandler({ workspace, thread, llmProvider, ephemeral = false }: I
                 debug('Error processing chat', callerError);
                 turn.fail((callerError as Error)?.message || i18n.t('chat.errors.processing'));
             }
-            endedWith = await concludeChat(turn, publish);
+            endedWith = await concludeChat(turn, publish, messageHistory);
         } catch (err) {
             clearFlushTimer();
             if (signal.aborted || isAbortError(err)) return discardAbortedChat();
@@ -597,7 +607,7 @@ function useChatHandler({ workspace, thread, llmProvider, ephemeral = false }: I
             } else {
                 // Save the failure like any other reply. The user may have left the thread, and an error
                 // that only reached the open screen would take their question with it.
-                endedWith = await concludeChat(turn, publish);
+                endedWith = await concludeChat(turn, publish, messageHistory);
             }
         } finally {
             // Always settle the registry entry so a failure can never leave the app stuck "replying".

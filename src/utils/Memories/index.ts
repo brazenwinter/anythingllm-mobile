@@ -1,4 +1,5 @@
 import Memory, { type MemoryScope, type MemoryType } from '@/database/models/Memory';
+import type { LLMProvider } from '@/utils/AiProviders';
 import uiStore from '@/store/UIStore';
 import getEmbedder from '@/utils/Embedder';
 import OnDeviceEmbedderProvider from '@/utils/Embedder/onDevice';
@@ -13,9 +14,16 @@ import {
   renderSystemMemoryBlock,
   type MemoryPlan,
 } from './plan';
+import { autoMemoriesToPrune, MemoryExtractor, MAX_AUTO_MEMORIES } from './auto';
 
 export type MemorySettings = { enabled: boolean };
 export const DEFAULT_MEMORY_SETTINGS: MemorySettings = { enabled: false };
+
+/** Automatic memories: facts about the user extracted in the background while chatting. Off by default. */
+export type AutoMemorySettings = { enabled: boolean };
+export const DEFAULT_AUTO_MEMORY_SETTINGS: AutoMemorySettings = { enabled: false };
+/** Storage key for the automatic memory toggle (same pattern as `memories`). */
+export const AUTO_MEMORY_STORAGE_KEY = 'memoryAuto';
 
 /** Emitted on `uiStore.emitter` whenever a memory is created, edited or removed. Payload: `{ scope, workspaceSlug }`. */
 export const MEMORIES_CHANGED_EVENT = 'memoriesChanged';
@@ -33,9 +41,14 @@ export type PromptMemories = {
 const EMPTY_PROMPT_MEMORIES: PromptMemories = { systemBlock: null, promptBlock: null, counts: { system: 0, prompt: 0, dropped: 0 } };
 
 /**
- * User-authored memory. Nothing here is inferred by a model: the user types each memory, picks
- * whether it is global (about them - name, job, preferences) or scoped to one workspace, and can
- * switch the whole feature off, in which case no memory touches a prompt.
+ * Memories: short facts about the user or a workspace, injected into prompts.
+ *
+ * The user types each memory, picks whether it is global (about them - name, job, preferences)
+ * or scoped to one workspace, and can switch the whole feature off, in which case no memory
+ * touches a prompt. With `autoMemories` on (a second, separate switch, off by default) a
+ * background job also extracts durable facts about the user from each finished exchange and saves
+ * them as global memories with `source: 'auto'` - see `./auto`. The master switch stays the
+ * injection gate: no master switch, no memories injected and no extraction.
  *
  * Placement is decided per prompt by `planMemories` with a provider supplied token budget:
  *  - global memories always ride in the system prompt;
@@ -82,6 +95,35 @@ export default class MemoryManager {
     return settings;
   }
 
+  static async getAutoSettings(): Promise<AutoMemorySettings> {
+    const stored = await uiStore.getFromStorage<Partial<AutoMemorySettings>>(AUTO_MEMORY_STORAGE_KEY, DEFAULT_AUTO_MEMORY_SETTINGS);
+    return { ...DEFAULT_AUTO_MEMORY_SETTINGS, ...(stored ?? {}) };
+  }
+
+  /**
+   * Automatic memories only produce anything while the feature itself is on - enabling the
+   * automatic toggle also enables memories, so the two switches never disagree.
+   */
+  static async setAutoEnabled(enabled: boolean): Promise<AutoMemorySettings> {
+    const settings: AutoMemorySettings = { ...(await this.getAutoSettings()), enabled };
+    await uiStore.setToStorage(AUTO_MEMORY_STORAGE_KEY, settings);
+    if (enabled) Telemetry.logEvent(Telemetry.CUSTOM_EVENTS.ACTIONS.MEMORIES_AUTO_ENABLED);
+    if (enabled && !(await this.isEnabled())) await this.setEnabled(true);
+    this.log(`automatic memories ${enabled ? 'enabled' : 'disabled'}`);
+    return settings;
+  }
+
+  /** Whether a finished exchange should be read for facts: both switches on. */
+  static async shouldAutoExtract(): Promise<boolean> {
+    try {
+      if (!(await this.isEnabled())) return false;
+      return (await this.getAutoSettings()).enabled;
+    } catch (error) {
+      this.log('failed to read automatic memory settings', error);
+      return false;
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // CRUD (used by the manage-memories sheet)
   // ---------------------------------------------------------------------------------------------
@@ -111,6 +153,69 @@ export default class MemoryManager {
     const removed = await Memory.deleteByUuid(uuid);
     if (removed && existing) this.emitChanged(existing);
     return removed;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Automatic memories (see ./auto)
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Background extraction for the exchange that just finished. Fire-and-forget: never throws, never
+   * blocks the reply, and does nothing unless both memory switches are on. `history` is the chat
+   * history including the reply that was just saved.
+   */
+  static async rememberExchange({
+    provider,
+    history,
+  }: {
+    provider: Pick<LLMProvider, 'utilityCompletion'>;
+    history: Parameters<typeof MemoryExtractor.extractFromExchange>[0]['history'];
+  }): Promise<string[]> {
+    try {
+      if (!(await this.shouldAutoExtract())) return [];
+      const existing = await Memory.find([{ field: 'scope', value: 'global' }]);
+      return await MemoryExtractor.extractFromExchange({
+        provider,
+        history,
+        existing,
+        save: (content, embedding) => this.addAuto(content, embedding),
+      });
+    } catch (error) {
+      this.log('automatic memory extraction failed', error);
+      return [];
+    }
+  }
+
+  /**
+   * Saves one extracted fact as a global auto memory (with its embedding when the embedder is
+   * available), then prunes the automatic set down to `MAX_AUTO_MEMORIES` - never-used memories
+   * oldest first, then the least recently used.
+   */
+  private static async addAuto(content: string, embedding: number[] | null): Promise<MemoryType> {
+    const memory = await Memory.create({ content, scope: 'global', source: 'auto' });
+    if (embedding?.length) {
+      try {
+        await Memory.setEmbedding(memory.uuid, embedding);
+        memory.embedding = embedding;
+      } catch (error) {
+        this.log('failed to store the embedding of an automatic memory', error);
+      }
+    }
+    this.emitChanged(memory);
+    try {
+      await this.pruneAutoMemories();
+    } catch (error) {
+      this.log('failed to prune automatic memories', error);
+    }
+    return memory;
+  }
+
+  private static async pruneAutoMemories(): Promise<void> {
+    const auto = await Memory.find([{ field: 'source', value: 'auto' }, { field: 'scope', value: 'global' }]);
+    const uuids = autoMemoriesToPrune(auto, MAX_AUTO_MEMORIES);
+    if (!uuids.length) return;
+    for (const uuid of uuids) await Memory.deleteByUuid(uuid);
+    this.log(`pruned ${uuids.length} old automatic memor${uuids.length === 1 ? 'y' : 'ies'}`);
   }
 
   private static emitChanged(memory: Pick<MemoryType, 'scope' | 'workspaceSlug'>) {
@@ -193,6 +298,10 @@ export default class MemoryManager {
 
       const systemBlock = renderSystemMemoryBlock(plan.system);
       const promptBlock = renderPromptMemoryBlock(retrieved);
+      // Remember what was actually injected so automatic pruning keeps the memories that get used
+      if (systemBlock || promptBlock) {
+        Memory.markUsed([...plan.system.global, ...plan.system.workspace, ...retrieved].map((memory) => memory.uuid)).catch(() => {});
+      }
       const counts = {
         system: plan.system.global.length + plan.system.workspace.length,
         prompt: retrieved.length,

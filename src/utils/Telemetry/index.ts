@@ -79,6 +79,8 @@ class Telemetry {
             MEMORIES_ENABLED: 'memories_enabled',
             /** The user saved a memory from the thread menu (payload: scope) */
             MEMORY_SAVED: 'memory_saved',
+            /** The user turned on automatic memories (disabling is not tracked) */
+            MEMORIES_AUTO_ENABLED: 'memories_auto_enabled',
             /** A scheduled job was created (payload: tools count, notify) */
             SCHEDULED_JOB_CREATED: 'scheduled_job_created',
             SCHEDULED_JOB_RAN: 'scheduled_job_ran',

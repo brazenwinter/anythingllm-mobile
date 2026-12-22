@@ -2,6 +2,19 @@ import { schemaMigrations, addColumns, createTable } from '@nozbe/watermelondb/S
 
 export default schemaMigrations({
   migrations: [
+    // v8 -> v9: memories can be extracted from chats automatically (source, last_used_at)
+    {
+      toVersion: 9,
+      steps: [
+        addColumns({
+          table: 'memories',
+          columns: [
+            { name: 'source', type: 'string', isOptional: true },
+            { name: 'last_used_at', type: 'number', isOptional: true },
+          ],
+        }),
+      ],
+    },
     // v7 -> v8: thread summaries made by chat compaction (see utils/chat/compaction)
     {
       toVersion: 8,

@@ -16,6 +16,7 @@ export type StorageKeys =
   'provider_config_cache' |
   'native_config_cache' |
   'memories' |
+  'memoryAuto' |
   'fs_cleanup_last_run' |
   'highlights_last_seen_version' |
   'assistant_auto_listen' |
@@ -70,6 +71,7 @@ export class UIStore {
     'provider_config_cache',
     'native_config_cache',
     'memories',
+    'memoryAuto',
     'fs_cleanup_last_run',
     'highlights_last_seen_version',
     'assistant_auto_listen',

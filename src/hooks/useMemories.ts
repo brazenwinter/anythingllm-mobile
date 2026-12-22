@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import uiStore from '@/store/UIStore';
 import { type MemoryScope, type MemoryType } from '@/database/models/Memory';
-import MemoryManager, { MEMORIES_CHANGED_EVENT } from '@/utils/Memories';
+import MemoryManager, { AUTO_MEMORY_STORAGE_KEY, MEMORIES_CHANGED_EVENT } from '@/utils/Memories';
 
 /**
  * State for the manage-memories sheet: the on/off switch plus the global and workspace scoped
@@ -10,13 +10,19 @@ import MemoryManager, { MEMORIES_CHANGED_EVENT } from '@/utils/Memories';
  */
 export default function useMemories(workspaceSlug: string | null) {
   const [enabled, setEnabledState] = useState(false);
+  const [autoEnabled, setAutoEnabledState] = useState(false);
   const [global, setGlobal] = useState<MemoryType[]>([]);
   const [workspace, setWorkspace] = useState<MemoryType[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const [settings, memories] = await Promise.all([MemoryManager.getSettings(), MemoryManager.list(workspaceSlug)]);
+    const [settings, autoSettings, memories] = await Promise.all([
+      MemoryManager.getSettings(),
+      MemoryManager.getAutoSettings(),
+      MemoryManager.list(workspaceSlug),
+    ]);
     setEnabledState(settings.enabled);
+    setAutoEnabledState(autoSettings.enabled);
     setGlobal(memories.global);
     setWorkspace(memories.workspace);
     setLoading(false);
@@ -26,15 +32,22 @@ export default function useMemories(workspaceSlug: string | null) {
     refresh();
     const changed = uiStore.emitter.addListener(MEMORIES_CHANGED_EVENT, refresh);
     const settings = uiStore.emitter.addListener('memories', refresh);
+    const autoSettings = uiStore.emitter.addListener(AUTO_MEMORY_STORAGE_KEY, refresh);
     return () => {
       changed.remove();
       settings.remove();
+      autoSettings.remove();
     };
   }, [refresh]);
 
   const setEnabled = useCallback(async (value: boolean) => {
     setEnabledState(value); // optimistic - the storage event re-syncs
     await MemoryManager.setEnabled(value);
+  }, []);
+
+  const setAutoEnabled = useCallback(async (value: boolean) => {
+    setAutoEnabledState(value); // optimistic - the storage event re-syncs
+    await MemoryManager.setAutoEnabled(value);
   }, []);
 
   const add = useCallback(async (content: string, scope: MemoryScope) => {
@@ -44,5 +57,5 @@ export default function useMemories(workspaceSlug: string | null) {
   const update = useCallback((uuid: string, content: string) => MemoryManager.update(uuid, content), []);
   const remove = useCallback((uuid: string) => MemoryManager.remove(uuid), []);
 
-  return { enabled, loading, global, workspace, setEnabled, add, update, remove, refresh };
+  return { enabled, autoEnabled, loading, global, workspace, setEnabled, setAutoEnabled, add, update, remove, refresh };
 }
